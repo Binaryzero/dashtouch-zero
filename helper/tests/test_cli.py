@@ -195,6 +195,7 @@ def test_install_agent_fails_if_bootstrap_fails(tmp_path, monkeypatch):
         return mock.Mock(returncode=0)
 
     monkeypatch.setattr(cli.subprocess, "run", mock_run)
+    monkeypatch.setattr(cli.time, "sleep", lambda s: None)
     monkeypatch.setattr(cli.os, "getuid", lambda: 501)
 
     args = argparse.Namespace(serial=None)
@@ -677,3 +678,19 @@ def test_refresh_replaces_an_unreadable_plist_and_says_so(monkeypatch, tmp_path,
     assert _refresh() == 0
     assert "--port again" in capsys.readouterr().out
     assert cli.installed_agent_port() is None
+
+
+def test_install_agent_stops_the_old_helper_and_waits_for_it_to_exit(monkeypatch, tmp_path):
+    _agent_env(monkeypatch, tmp_path)
+    monkeypatch.setattr(cli.time, "sleep", lambda s: None)
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd[1])
+        if cmd[1] == "bootstrap" and calls.count("bootstrap") < 3:
+            raise cli.subprocess.CalledProcessError(5, cmd, stderr="Input/output error")
+        return mock.Mock(returncode=0)
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    assert cli.cmd_install_agent(argparse.Namespace(serial=None)) == 0
+    assert calls == ["bootout", "bootstrap", "bootstrap", "bootstrap", "print"]
