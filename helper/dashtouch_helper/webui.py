@@ -26,7 +26,7 @@ TOKEN_PATH = pathlib.Path.home() / ".dashtouch" / "token"  # retained for tests;
 # The one and only outbound network call this software ever makes, and only
 # when a person clicks the "check for updates" button — see docs/security.md.
 # A static file, fetched and compared locally; nothing is sent but the GET.
-VERSION_URL = "https://raw.githubusercontent.com/anildash/dashtouch/main/version.json"
+VERSION_URL = "https://raw.githubusercontent.com/Binaryzero/dashtouch-zero/main/version.json"
 UPDATE_CHECK_TIMEOUT = 5.0
 
 _labels_lock = threading.Lock()

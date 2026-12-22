@@ -94,7 +94,7 @@ exactly one exception, and it's opt-in every single time.
 
 **How it works.** Click the small refresh icon next to "Connected: v…"
 and the helper — never the browser — fetches one file:
-`https://raw.githubusercontent.com/anildash/dashtouch/main/version.json`.
+`https://raw.githubusercontent.com/Binaryzero/dashtouch-zero/main/version.json`.
 It reads the version number out of that file and compares it, locally, to
 the version you're running. That's almost the entire request: it does
 carry a `User-Agent: dashtouch-helper` header, so GitHub can tell this

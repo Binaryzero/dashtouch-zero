@@ -128,8 +128,8 @@ You'll need the code from this github repo to set everything up. There's a
 script that should help, so you can just do:
 
 ```sh
-git clone https://github.com/anildash/dashtouch
-cd dashtouch
+git clone https://github.com/Binaryzero/dashtouch-zero
+cd dashtouch-zero
 ./setup
 ```
 

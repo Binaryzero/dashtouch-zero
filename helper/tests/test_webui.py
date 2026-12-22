@@ -442,7 +442,7 @@ def test_check_update_finds_a_newer_version(monkeypatch):
         "version": "9.9.9",
         "security": False,
         "headline": "Big new stuff.",
-        "url": "https://github.com/anildash/dashtouch",
+        "url": "https://github.com/Binaryzero/dashtouch-zero",
     }).encode()
     monkeypatch.setattr(webui.urllib.request, "urlopen", lambda *a, **k: FakeResponse(payload))
     result = webui.check_update(current_version="0.1.0")
@@ -453,7 +453,7 @@ def test_check_update_finds_a_newer_version(monkeypatch):
         "update_available": True,
         "security": False,
         "headline": "Big new stuff.",
-        "url": "https://github.com/anildash/dashtouch",
+        "url": "https://github.com/Binaryzero/dashtouch-zero",
     }
 
 
@@ -1017,3 +1017,13 @@ def test_loopback_hosts_are_accepted():
                                      host_header)
         assert status == 200, host_header
         assert body["token"] == token
+
+
+def test_page_and_update_check_point_at_this_repo_not_upstream():
+    # A merge from upstream could quietly bring the original links back, and
+    # the update check would then announce someone else's releases.
+    repo = pathlib.Path(__file__).parents[2]
+    assert "/Binaryzero/dashtouch-zero/" in webui.VERSION_URL
+    files = [*webui.WEB_ROOT.iterdir(), repo / "version.json"]
+    for f in files:
+        assert "anildash/dashtouch" not in f.read_text(), f.name
