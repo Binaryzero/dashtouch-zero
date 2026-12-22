@@ -659,15 +659,22 @@ def cmd_install_agent(args) -> int:
     subprocess.run(["launchctl", "bootout", f"{domain}/{service_name}"],
                    capture_output=True, check=False)
 
-    # 2. Load with the modern API
-    try:
-        result = subprocess.run(["launchctl", "bootstrap", domain, str(PLIST_PATH)],
-                                capture_output=True, check=True, text=True)
-    except subprocess.CalledProcessError as e:
-        print("launchctl bootstrap failed:")
-        if e.stderr:
-            print(e.stderr.strip())
-        return 1
+    # 2. Load with the modern API. bootout returns before the old helper has
+    # actually exited, and until it has, bootstrap can fail. Giving up on the
+    # first failure would leave the helper stopped, so try for a few seconds.
+    for attempts_left in range(9, -1, -1):
+        try:
+            subprocess.run(["launchctl", "bootstrap", domain, str(PLIST_PATH)],
+                           capture_output=True, check=True, text=True)
+            break
+        except subprocess.CalledProcessError as e:
+            if attempts_left:
+                time.sleep(0.5)
+                continue
+            print("launchctl bootstrap failed:")
+            if e.stderr:
+                print(e.stderr.strip())
+            return 1
 
     # 3. Verify it took
     result = subprocess.run(["launchctl", "print", f"{domain}/{service_name}"],
