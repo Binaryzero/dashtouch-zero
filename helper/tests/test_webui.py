@@ -61,6 +61,13 @@ def test_status_needs_no_token():
     assert status == 200 and body["connected"] is True
 
 
+def test_status_carries_the_helper_version_separately_from_the_firmware():
+    d, host, port, token = start()
+    _, body = req(host, port, "GET", "/api/status")
+    assert body["helper_version"] == webui.__version__
+    assert body["fw"] == "dt-0.1.0"
+
+
 def test_status_carries_slots_used():
     d, host, port, token = start()
     status, body = req(host, port, "GET", "/api/status")

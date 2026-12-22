@@ -215,6 +215,7 @@ def _make_handler(daemon, token):
                 st = dict(daemon.state)
                 st["slots"] = _load_labels()
                 st["health"] = daemon.health()
+                st["helper_version"] = __version__
                 st["last_update_check"] = getattr(daemon, "last_update_check", None)
                 # Quiet hours live in the helper, not the device, so they
                 # ride along here rather than inside st["settings"].
