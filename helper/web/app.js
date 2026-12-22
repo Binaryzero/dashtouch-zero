@@ -197,8 +197,10 @@ function showUpdateTab(data) {
   panel.innerHTML = `${lede}
     <p>Version ${escapeHtml(data.latest)} is out — you're on ${escapeHtml(data.current)}.</p>
     <p>${escapeHtml(data.headline || "")}</p>
-    <p class="hint">To update: <code>git pull</code>, then re-run
-    <code>./setup</code>. Only reflash the gadget (see the README's
+    <p class="hint">To update: <code>git pull</code>, then
+    <code>./setup --repair</code>, which keeps your pairing key and password
+    and restarts the helper. (If you start the helper by hand, stop it and
+    run it again.) Only reflash the gadget (see the README's
     "Flashing by hand" section, or whatever the release notes say) if this
     update touches the firmware — the release notes will say so.</p>
     ${releaseLink}`;
