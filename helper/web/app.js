@@ -1056,9 +1056,10 @@ async function refresh() {
   }
 
   document.getElementById("conn-text").textContent = s.connected
-    // The helper's version is the one the update check compares. The board's
-    // firmware only changes on a reflash, so it's normal for it to lag.
-    ? `Connected: v${s.helper_version || ""} (board firmware ${s.fw || "unknown"})`
+    // One product, one version: the one the update check compares. The board
+    // reports whatever it was last flashed with, which most updates don't
+    // change, so showing it too only looks like something is out of date.
+    ? `Connected: v${s.helper_version || ""}`
     : "Not connected. Is it plugged in?";
   document.getElementById("update-check-btn").hidden = !s.connected;
 

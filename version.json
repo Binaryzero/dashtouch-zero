@@ -1,7 +1,7 @@
 {
   "_comment": "version must stay in sync with dashtouch_helper.__version__ (helper/dashtouch_helper/__init__.py) — a git pull changes __version__; this file is what a release publishes.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "security": false,
-  "headline": "The page now shows the helper version, with the board firmware listed separately. No reflash needed.",
+  "headline": "The page shows one version number, the one updates change. No reflash needed.",
   "url": "https://github.com/Binaryzero/dashtouch-zero"
 }
