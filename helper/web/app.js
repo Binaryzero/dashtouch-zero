@@ -155,9 +155,25 @@ function setUpdateLine(text, withNote = false) {
   line.hidden = false;
 }
 
+// The tab opens well down the page, often off-screen, so say so right beside
+// the button that was pressed and link to the instructions.
+function showUpdateFoundLine(data) {
+  setUpdateLine(`Version ${data.latest} is available.`);
+  const a = document.createElement("a");
+  a.href = "#tab-panel-update";
+  a.textContent = "How to install it";
+  a.onclick = (e) => {
+    e.preventDefault();
+    openTab("update");
+    document.getElementById("tab-panel-update").scrollIntoView({block: "center"});
+  };
+  document.getElementById("update-line").append(" ", a);
+}
+
 // Adds the "Update available" tab beside Help / Under the hood, once per
 // session — it persists once shown and is never re-checked automatically.
 function showUpdateTab(data) {
+  showUpdateFoundLine(data);
   if (updateTabShown) return;
   updateTabShown = true;
 
@@ -200,7 +216,7 @@ function showUpdateTab(data) {
     <p class="hint">To update: <code>git pull</code>, then
     <code>./setup --repair</code>, which keeps your pairing key and password
     and restarts the helper. (If you start the helper by hand, stop it and
-    run it again.) Only reflash the gadget (see the README's
+    run it again.) Then reload this page. Only reflash the gadget (see the README's
     "Flashing by hand" section, or whatever the release notes say) if this
     update touches the firmware — the release notes will say so.</p>
     ${releaseLink}`;
@@ -247,10 +263,10 @@ async function checkForUpdates() {
     const data = await r.json();
     if (data.checked) {
       if (data.update_available) {
-        setUpdateLine(null);
         showUpdateTab(data);
+        openTab("update");  // it may exist already, behind another panel
       } else {
-        setUpdateLine("You're up to date.", true);
+        setUpdateLine(`You're up to date (v${data.current}).`, true);
       }
     } else {
       setUpdateLine(data.error || "Couldn't check for updates just now.", true);

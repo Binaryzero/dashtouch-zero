@@ -94,13 +94,14 @@ exactly one exception, and it's opt-in every single time.
 
 **How it works.** Click the small refresh icon next to "Connected: v…"
 and the helper — never the browser — fetches one file:
-`https://raw.githubusercontent.com/Binaryzero/dashtouch-zero/main/version.json`.
+`https://api.github.com/repos/Binaryzero/dashtouch-zero/contents/version.json?ref=main`.
 It reads the version number out of that file and compares it, locally, to
 the version you're running. That's almost the entire request: it does
 carry a `User-Agent: dashtouch-helper` header, so GitHub can tell this
 came from Dashboard Touch rather than a browser — no other identifiers,
-no version number tucked into the URL, no telemetry, no account, no
-cookies. Other than that header, it's the same GET request your browser
+no version number of yours tucked into the URL, no telemetry, no account, no
+cookies. (Two more headers ask for the plain file and a fresh copy.) Other
+than those headers, it's the same GET request your browser
 would make if you typed that URL in yourself and hit enter.
 
 **It only ever happens when you click the button.** There is no check at

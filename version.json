@@ -1,7 +1,7 @@
 {
   "_comment": "version must stay in sync with dashtouch_helper.__version__ (helper/dashtouch_helper/__init__.py) — a git pull changes __version__; this file is what a release publishes.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "security": false,
-  "headline": "The page shows one version number, the one updates change. No reflash needed.",
+  "headline": "The update button finds new releases right away, and breathing is slower. To get the slower breathing, reflash the board with .venv/bin/dashtouch pairing (your fingerprints stay).",
   "url": "https://github.com/Binaryzero/dashtouch-zero"
 }
