@@ -1034,3 +1034,13 @@ def test_page_and_update_check_point_at_this_repo_not_upstream():
     files = [*webui.WEB_ROOT.iterdir(), repo / "version.json"]
     for f in files:
         assert "anildash/dashtouch" not in f.read_text(), f.name
+
+
+def test_every_version_in_the_repo_is_the_same():
+    # A release that misses one of these would announce an update that never
+    # goes away after installing it, or never announce it at all.
+    repo = pathlib.Path(__file__).parents[2]
+    v = webui.__version__
+    assert json.loads((repo / "version.json").read_text())["version"] == v
+    assert f'version = "{v}"' in (repo / "helper" / "pyproject.toml").read_text()
+    assert f'DT_FW_VERSION "{v}"' in (repo / "firmware" / "dashtouch" / "config.h").read_text()
