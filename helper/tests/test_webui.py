@@ -1036,6 +1036,16 @@ def test_page_and_update_check_point_at_this_repo_not_upstream():
         assert "anildash/dashtouch" not in f.read_text(), f.name
 
 
+def test_update_check_asks_github_for_the_file_itself(monkeypatch):
+    seen = []
+    monkeypatch.setattr(webui.urllib.request, "urlopen",
+                        lambda req, **k: seen.append(req) or FakeResponse(b'{"version": "9.9.9"}'))
+    assert webui.check_update(current_version="0.1.0")["update_available"] is True
+    # The API answers with base64-wrapped metadata unless asked for raw.
+    assert seen[0].full_url.startswith("https://api.github.com/")
+    assert seen[0].get_header("Accept") == "application/vnd.github.raw+json"
+
+
 def test_every_version_in_the_repo_is_the_same():
     # A release that misses one of these would announce an update that never
     # goes away after installing it, or never announce it at all.

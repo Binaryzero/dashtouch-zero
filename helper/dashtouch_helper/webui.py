@@ -26,7 +26,10 @@ TOKEN_PATH = pathlib.Path.home() / ".dashtouch" / "token"  # retained for tests;
 # The one and only outbound network call this software ever makes, and only
 # when a person clicks the "check for updates" button — see docs/security.md.
 # A static file, fetched and compared locally; nothing is sent but the GET.
-VERSION_URL = "https://raw.githubusercontent.com/Binaryzero/dashtouch-zero/main/version.json"
+# Through GitHub's API rather than raw.githubusercontent.com, which can keep
+# serving the previous version for five minutes after a release and so say
+# "up to date" when it isn't.
+VERSION_URL = "https://api.github.com/repos/Binaryzero/dashtouch-zero/contents/version.json?ref=main"
 UPDATE_CHECK_TIMEOUT = 5.0
 
 _labels_lock = threading.Lock()
@@ -60,7 +63,10 @@ def check_update(current_version: str = __version__, url: str = VERSION_URL,
     JSON, non-200, malformed version) collapses to a friendly
     {"checked": False, "error": ...} instead of propagating."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "dashtouch-helper"})
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "dashtouch-helper",
+            "Accept": "application/vnd.github.raw+json",  # the file itself
+            "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read()
     except Exception:

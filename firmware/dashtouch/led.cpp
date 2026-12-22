@@ -24,9 +24,9 @@ static R503* s_sensor = nullptr;
 static DtLedState s_current = (DtLedState)-1;
 
 // Speed for breathing idle: the R503's speed byte runs roughly 0 (fast)
-// to 255 (slow-ish); 100 read as a calm, several-second fade rather than
-// a pulse when tried by eye on hardware — tune here if a unit disagrees.
-static const uint8_t DT_IDLE_BREATHE_SPEED = 100;
+// to 255 (slow-ish). 100 was a calm fade on the original unit but came out
+// as rapid blinking on another, so use the slowest the command allows.
+static const uint8_t DT_IDLE_BREATHE_SPEED = 255;
 
 static void renderIdle() {
   if (!s_sensor) return;
