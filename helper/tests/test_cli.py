@@ -221,8 +221,12 @@ def test_install_agent_fails_if_verification_fails(tmp_path, monkeypatch):
     assert cli.cmd_install_agent(args) == 1
 
 
-def test_uninstall_agent_boots_out_and_verifies(monkeypatch):
-    """uninstall-agent uses bootout and confirms removal."""
+def test_uninstall_agent_boots_out_and_verifies(monkeypatch, tmp_path):
+    """uninstall-agent uses bootout, confirms removal, and removes the plist
+    so launchd doesn't load it again at the next login."""
+    plist = tmp_path / "com.dashtouch.helper.plist"
+    plist.write_text("x")
+    monkeypatch.setattr(cli, "PLIST_PATH", plist)
     calls = []
     def mock_run(cmd, **kwargs):
         calls.append(cmd)
@@ -242,6 +246,17 @@ def test_uninstall_agent_boots_out_and_verifies(monkeypatch):
     # Should have called bootout and print
     assert len(calls) >= 2
     assert calls[0][1] == "bootout"
+    assert not plist.exists()
+    assert cli.cmd_uninstall_agent(args) == 0  # nothing installed is fine too
+
+
+def test_uninstall_agent_keeps_the_plist_if_the_agent_wont_unload(monkeypatch, tmp_path):
+    plist = tmp_path / "com.dashtouch.helper.plist"
+    plist.write_text("x")
+    monkeypatch.setattr(cli, "PLIST_PATH", plist)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: mock.Mock(returncode=0))
+    assert cli.cmd_uninstall_agent(argparse.Namespace(serial=None)) == 1
+    assert plist.exists()
 
 
 # -- Task 7n: `dashtouch pins` --------------------------------------------

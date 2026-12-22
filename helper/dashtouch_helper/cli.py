@@ -702,6 +702,15 @@ def cmd_uninstall_agent(args) -> int:
         print("Couldn't unload the helper — something's off")
         return 1
 
+    # Unloading only stops it for now: launchd loads whatever is in
+    # LaunchAgents at the next login, so the file has to go too.
+    try:
+        PLIST_PATH.unlink(missing_ok=True)
+    except OSError as e:
+        print(f"The helper is stopped, but it will be back at your next login: {e}")
+        print(f"Delete this file to prevent that: {PLIST_PATH}")
+        return 1
+
     print("Uninstalled. The helper won't start on your next login.")
     return 0
 
