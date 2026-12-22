@@ -128,8 +128,8 @@ You'll need the code from this github repo to set everything up. There's a
 script that should help, so you can just do:
 
 ```sh
-git clone https://github.com/anildash/dashtouch
-cd dashtouch
+git clone https://github.com/Binaryzero/dashtouch-zero
+cd dashtouch-zero
 ./setup
 ```
 
@@ -144,6 +144,10 @@ plugging the USB cable back in, release BOOT, then run
 The board should restart on its own when the flash finishes; if nothing happens
 within a few seconds, press **RESET** once. After that first flash the firmware
 handles reflashes itself, no buttons needed.
+
+If the helper stops starting after a Python upgrade, run `./setup --repair`. It
+rebuilds the Python side and refreshes autostart, without making a new pairing
+key, asking for your password, or reflashing the board.
 
 Once all of that is configured, you can use the dashtouch command-line tool to
 do all of your key tasks:

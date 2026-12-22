@@ -10,6 +10,7 @@ import json
 import os
 import pathlib
 import platform
+import plistlib
 import secrets as pysecrets
 import shutil
 import subprocess
@@ -112,6 +113,34 @@ def render_plist(python: str, workdir: str, port: str | None = None) -> str:
                 .replace("{workdir}", workdir)
                 .replace("{logdir}", str(LOG_DIR))
                 .replace("{extra_env}", extra_env))
+
+
+def agent_python() -> str:
+    """The Python the launch agent should run.
+
+    sys.executable can be a versioned name (.venv/bin/python3.14) that a
+    later Python upgrade makes wrong. Inside a venv, use its plain `python`,
+    which every venv has whatever version made it."""
+    if sys.prefix != sys.base_prefix:
+        python = pathlib.Path(sys.prefix) / "bin" / "python"
+        if python.exists():
+            return str(python)
+    return sys.executable
+
+
+def installed_agent_port() -> str | None:
+    """The serial port the installed launch agent is pinned to, if any."""
+    try:
+        plist = plistlib.loads(PLIST_PATH.read_bytes())
+        return plist["EnvironmentVariables"].get(daemon_mod.PORT_ENV) or None
+    except KeyError:
+        return None
+    except Exception:
+        # Hand-edited into something that isn't a plist. It's about to be
+        # rewritten anyway, but a pinned port would be lost, so say so.
+        print("Couldn't read the old autostart file, so it's being replaced.")
+        print("If you had chosen a serial port, run install-agent --port again.")
+        return None
 
 
 AGENT_SERVICE = "com.dashtouch.helper"
@@ -607,11 +636,20 @@ def cmd_doctor(args) -> int:
 
 
 def cmd_install_agent(args) -> int:
-    """Install the helper as a launch agent using the modern launchctl API."""
+    """Install the helper as a launch agent using the modern launchctl API.
+
+    --refresh (what `./setup --repair` uses) rewrites an agent that's already
+    installed, keeping its port, and leaves a Mac without one alone."""
+    port = getattr(args, "port", None)
+    if getattr(args, "refresh", False):
+        if not PLIST_PATH.exists():
+            print("Python is ready. Autostart isn't set up on this Mac; to turn it on:")
+            print("  .venv/bin/dashtouch install-agent")
+            return 0
+        port = port or installed_agent_port()
     PLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    PLIST_PATH.write_text(render_plist(sys.executable, str(REPO),
-                                       getattr(args, "port", None)))
+    PLIST_PATH.write_text(render_plist(agent_python(), str(REPO), port))
 
     uid = os.getuid()
     domain = f"gui/{uid}"
@@ -664,6 +702,15 @@ def cmd_uninstall_agent(args) -> int:
         print("Couldn't unload the helper — something's off")
         return 1
 
+    # Unloading only stops it for now: launchd loads whatever is in
+    # LaunchAgents at the next login, so the file has to go too.
+    try:
+        PLIST_PATH.unlink(missing_ok=True)
+    except OSError as e:
+        print(f"The helper is stopped, but it will be back at your next login: {e}")
+        print(f"Delete this file to prevent that: {PLIST_PATH}")
+        return 1
+
     print("Uninstalled. The helper won't start on your next login.")
     return 0
 
@@ -685,6 +732,8 @@ def main() -> None:
     sub.add_parser("doctor", help="quick health check")
     p_agent = sub.add_parser("install-agent", help="run the helper automatically at login")
     p_agent.add_argument("--port", help="only talk to this serial port, e.g. /dev/cu.usbmodem1101")
+    p_agent.add_argument("--refresh", action="store_true",
+                         help="only update autostart if it's already installed, keeping its port")
     sub.add_parser("uninstall-agent", help="stop running the helper at login")
     p_password = sub.add_parser("password", help="change the password Dashboard Touch types")
     p_password.add_argument("--password", help=argparse.SUPPRESS)

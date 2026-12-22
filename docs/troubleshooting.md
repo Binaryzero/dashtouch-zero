@@ -91,6 +91,23 @@ After that first flash, the firmware handles later reflashes by itself.
   matched you, then couldn't reach the Mac side.
 - Check the log: `cat ~/Library/Logs/dashtouch/helper.log`
 
+## The helper stopped starting after a Python upgrade
+
+The helper runs from `.venv`, which is tied to the Python that created it.
+When an upgrade (Homebrew's, usually) removes that Python, nothing in `.venv`
+runs any more. Pointing the autostart file at another Python doesn't help:
+that one doesn't have the helper installed, and the log
+(`~/Library/Logs/dashtouch/helper.err`) says
+`No module named 'dashtouch_helper'`. Rebuild it instead:
+
+```bash
+./setup --repair
+```
+
+This keeps your pairing key, password, fingerprints and any port you chose
+for autostart, and doesn't touch the board. The old folder is kept as
+`.venv-old`; delete it whenever you like.
+
 ## It types the wrong password
 
 The Keychain copy is stale — you probably changed your Mac password (or
