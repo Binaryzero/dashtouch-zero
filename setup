@@ -1,11 +1,22 @@
 #!/bin/bash
 # Dashboard Touch first-run setup. Safe to re-run any time.
+#
+#   ./setup            everything: Python, pairing key, password, flash
+#   ./setup --repair   only fix Python and autostart (e.g. after a Python
+#                      upgrade); no new key, no password prompt, no flash
 set -euo pipefail
 cd "$(dirname "$0")"
 
 say() { printf "\n\033[1m%s\033[0m\n" "$*"; }
 
-say "Hi! Setting up Dashboard Touch."
+repair=false
+if [ "${1:-}" = "--repair" ]; then
+  repair=true
+  shift
+  say "Repairing Dashboard Touch's Python setup."
+else
+  say "Hi! Setting up Dashboard Touch."
+fi
 
 if ! command -v python3 >/dev/null; then
   echo "Python 3 isn't installed. Install the Xcode command line tools"
@@ -13,11 +24,28 @@ if ! command -v python3 >/dev/null; then
   exit 1
 fi
 
+# A .venv belongs to the exact Python that made it. When an upgrade removes
+# or replaces that Python, the folder is still there but nothing in it runs,
+# so test that it works rather than that it exists. Set it aside, never
+# delete it: it isn't ours to throw away.
+if [ -e .venv ] && ! .venv/bin/python -c "import pip" >/dev/null 2>&1; then
+  backup=.venv-old
+  if [ -e "$backup" ]; then backup=".venv-old-$(date +%Y%m%d-%H%M%S)"; fi
+  say "The Python sandbox (.venv) stopped working, probably after a Python upgrade."
+  echo "Making a new one. The old one is kept as $backup."
+  mv .venv "$backup"
+  hash -r  # python3 may have been found inside the folder that just moved
+fi
+
 if [ ! -d .venv ]; then
   say "Making a private Python sandbox (.venv) so we don't touch your system."
   python3 -m venv .venv
 fi
-.venv/bin/pip install -q -e helper
+.venv/bin/python -m pip install -q -e helper
+
+if $repair; then
+  exec .venv/bin/dashtouch install-agent --refresh "$@"
+fi
 
 if ! command -v arduino-cli >/dev/null; then
   say "One missing piece: arduino-cli (it flashes the firmware)."

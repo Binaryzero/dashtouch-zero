@@ -605,3 +605,60 @@ def test_run_passes_the_pinned_port_to_the_daemon(monkeypatch):
     cli.cmd_run(argparse.Namespace(serial=None, port="/dev/cu.usbmodem1101"))
     assert seen == ["/dev/cu.usbmodem1101"]
 
+
+
+# -- autostart survives Python upgrades ---------------------------------------
+
+def test_agent_python_uses_the_venvs_unversioned_name(monkeypatch, tmp_path):
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "python").touch()
+    monkeypatch.setattr(cli.sys, "prefix", str(tmp_path))
+    monkeypatch.setattr(cli.sys, "base_prefix", "/opt/python")
+    monkeypatch.setattr(cli.sys, "executable", str(tmp_path / "bin" / "python3.14"))
+    assert cli.agent_python() == str(tmp_path / "bin" / "python")
+
+
+def test_agent_python_outside_a_venv_is_the_running_one(monkeypatch):
+    monkeypatch.setattr(cli.sys, "prefix", "/opt/python")
+    monkeypatch.setattr(cli.sys, "base_prefix", "/opt/python")
+    monkeypatch.setattr(cli.sys, "executable", "/opt/python/bin/python3.14")
+    assert cli.agent_python() == "/opt/python/bin/python3.14"
+
+
+def _agent_env(monkeypatch, tmp_path):
+    plist = tmp_path / "LaunchAgents" / "com.dashtouch.helper.plist"
+    calls = []
+    monkeypatch.setattr(cli, "PLIST_PATH", plist)
+    monkeypatch.setattr(cli, "LOG_DIR", tmp_path / "Logs")
+    monkeypatch.setattr(cli.subprocess, "run",
+                        lambda cmd, **k: calls.append(cmd) or mock.Mock(returncode=0))
+    return plist, calls
+
+
+def _refresh(port=None):
+    return cli.cmd_install_agent(argparse.Namespace(serial=None, port=port, refresh=True))
+
+
+def test_refresh_replaces_the_python_and_keeps_the_port(monkeypatch, tmp_path):
+    plist, _ = _agent_env(monkeypatch, tmp_path)
+    plist.parent.mkdir()
+    plist.write_text(cli.render_plist("/gone/python3.14", "/wd", "/dev/a&b"))
+    assert _refresh() == 0
+    assert "/gone/python3.14" not in plist.read_text()
+    assert cli.agent_python() in plist.read_text()
+    assert cli.installed_agent_port() == "/dev/a&b"
+
+
+def test_refresh_leaves_a_mac_without_autostart_alone(monkeypatch, tmp_path):
+    plist, calls = _agent_env(monkeypatch, tmp_path)
+    assert _refresh() == 0
+    assert not plist.exists() and calls == []
+
+
+def test_refresh_replaces_an_unreadable_plist_and_says_so(monkeypatch, tmp_path, capsys):
+    plist, _ = _agent_env(monkeypatch, tmp_path)
+    plist.parent.mkdir()
+    plist.write_text("<plist><oops")
+    assert _refresh() == 0
+    assert "--port again" in capsys.readouterr().out
+    assert cli.installed_agent_port() is None

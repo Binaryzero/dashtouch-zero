@@ -145,6 +145,10 @@ The board should restart on its own when the flash finishes; if nothing happens
 within a few seconds, press **RESET** once. After that first flash the firmware
 handles reflashes itself, no buttons needed.
 
+If the helper stops starting after a Python upgrade, run `./setup --repair`. It
+rebuilds the Python side and refreshes autostart, without making a new pairing
+key, asking for your password, or reflashing the board.
+
 Once all of that is configured, you can use the dashtouch command-line tool to
 do all of your key tasks:
 
